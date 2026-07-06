@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMA · Sistema de Modernización Aduanera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy-900:#0B2E4F;
+    --navy-700:#123F68;
+    --blue-500:#1C5D8C;
+    --blue-100:#E4EEF6;
+    --amber:#C7860A;
+    --green:#1F8A56;
+    --red:#B3261E;
+    --bg:#F4F6F9;
+    --surface:#FFFFFF;
+    --border:#D8DEE6;
+    --text:#16232E;
+    --text-dim:#5B6B7A;
+    --radius:10px;
+    --font-display:'IBM Plex Sans Condensed',sans-serif;
+    --font-body:'IBM Plex Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);background:var(--bg);color:var(--text);}
+  button{font-family:inherit;cursor:pointer;}
+  input,select{font-family:inherit;}
+  ::selection{background:var(--blue-100);}
+  a{color:inherit;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:var(--navy-900);color:#fff;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;height:60px;
+    border-bottom:3px solid var(--amber);
+  }
+  .topbar .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:.3px;}
+  .brand .mark{width:30px;height:30px;border-radius:6px;background:var(--amber);display:flex;align-items:center;justify-content:center;color:var(--navy-900);font-weight:700;font-family:var(--font-mono);font-size:13px;}
+  .topbar .userbox{display:flex;align-items:center;gap:14px;font-size:13px;}
+  .topbar .userbox .role-pill{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:20px;font-family:var(--font-mono);font-size:11px;letter-spacing:.4px;text-transform:uppercase;}
+  .topbar .logout{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;}
+  .topbar .logout:hover{background:rgba(255,255,255,.12);}
+
+  .app{display:none;}
+  .app.active{display:block;}
+
+  /* ---------- Login ---------- */
+  #view-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:
+    linear-gradient(180deg,var(--navy-900) 0%,var(--navy-900) 42%,var(--bg) 42%);
+  }
+  .login-card{width:400px;background:var(--surface);border-radius:var(--radius);box-shadow:0 20px 45px rgba(11,46,79,.25);overflow:hidden;}
+  .login-head{padding:28px 30px 20px;border-bottom:1px solid var(--border);}
+  .login-head .mark{width:42px;height:42px;border-radius:8px;background:var(--navy-900);color:var(--amber);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;margin-bottom:14px;}
+  .login-head h1{font-family:var(--font-display);font-size:22px;margin:0 0 4px;color:var(--navy-900);}
+  .login-head p{margin:0;color:var(--text-dim);font-size:13px;}
+  .login-body{padding:24px 30px 30px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px;}
+  .field input,.field select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:#fbfcfd;}
+  .field input:focus,.field select:focus{outline:2px solid var(--blue-500);outline-offset:1px;border-color:var(--blue-500);}
+  .btn-primary{width:100%;background:var(--navy-900);color:#fff;border:none;padding:12px;border-radius:7px;font-size:14px;font-weight:600;}
+  .btn-primary:hover{background:var(--navy-700);}
+  .btn-primary:disabled{background:#9aa7b3;cursor:not-allowed;}
+  .login-error{background:#FBEAE9;color:var(--red);border:1px solid #F3CFCD;padding:9px 12px;border-radius:7px;font-size:12.5px;margin-bottom:14px;display:none;}
+  .login-hint{margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--text-dim);line-height:1.6;}
+  .login-hint b{color:var(--text);font-family:var(--font-mono);}
+
+  /* ---------- Layout shell ---------- */
+  .shell{display:flex;min-height:calc(100vh - 60px);}
+  .sidebar{width:230px;background:var(--surface);border-right:1px solid var(--border);padding:18px 12px;flex-shrink:0;}
+  .sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:7px;font-size:13.5px;font-weight:500;color:var(--text-dim);margin-bottom:2px;border:none;background:none;width:100%;text-align:left;}
+  .sidebar .nav-item:hover{background:var(--blue-100);color:var(--navy-900);}
+  .sidebar .nav-item.active{background:var(--navy-900);color:#fff;}
+  .sidebar .nav-sect{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:#9AA7B3;padding:14px 12px 6px;font-weight:600;}
+  .main{flex:1;padding:26px 32px;max-width:1180px;}
+  .page-title{font-family:var(--font-display);font-size:24px;color:var(--navy-900);margin:0 0 4px;}
+  .page-sub{color:var(--text-dim);font-size:13.5px;margin:0 0 22px;}
+
+  /* ---------- Gauge / signature element ---------- */
+  .gauge-strip{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px 22px;margin-bottom:24px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:24px;
+    position:relative;overflow:hidden;
+  }
+  .gauge-strip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--amber);}
+  .gauge-col .glabel{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-dim);font-weight:600;margin-bottom:8px;}
+  .gauge-bar-track{height:10px;background:var(--blue-100);border-radius:6px;overflow:hidden;margin-bottom:8px;}
+  .gauge-bar-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));border-radius:6px;transition:width .5s ease;}
+  .gauge-num{font-family:var(--font-mono);font-size:26px;font-weight:600;color:var(--navy-900);}
+  .gauge-num small{font-size:13px;font-weight:400;color:var(--text-dim);margin-left:4px;}
+  .gauge-status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:20px;}
+  .gauge-status.ok{background:#E6F4ED;color:var(--green);}
+  .gauge-status.warn{background:#FBF1E0;color:var(--amber);}
+  .gauge-status.crit{background:#FBEAE9;color:var(--red);}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+
+  /* ---------- Cards / grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-bottom:24px;}
+  .action-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:left;transition:.15s;}
+  .action-card:hover{border-color:var(--blue-500);box-shadow:0 6px 16px rgba(11,46,79,.08);transform:translateY(-1px);}
+  .action-card .ic{width:34px;height:34px;border-radius:8px;background:var(--blue-100);color:var(--navy-900);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:600;margin-bottom:12px;font-size:12px;}
+  .action-card h3{font-size:14.5px;margin:0 0 4px;font-family:var(--font-display);color:var(--navy-900);}
+  .action-card p{font-size:12.5px;color:var(--text-dim);margin:0;line-height:1.5;}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+  .panel h2{font-family:var(--font-display);font-size:18px;color:var(--navy-900);margin:0 0 16px;display:flex;align-items:center;gap:10px;}
+  .step-badge{font-family:var(--font-mono);font-size:11px;background:var(--navy-900);color:#fff;padding:2px 8px;border-radius:5px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--text-dim);padding:8px 10px;border-bottom:2px solid var(--border);}
+  td{padding:10px 10px;border-bottom:1px solid var(--border);}
+  tr:hover td{background:#FAFBFC;}
+  .badge{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;}
+  .badge.entrada{background:#E6F4ED;color:var(--green);}
+  .badge.salida{background:#EAF0F7;color:var(--blue-500);}
+  .badge.rechazado{background:#FBEAE9;color:var(--red);}
+
+  .btn{padding:10px 16px;border-radius:7px;font-size:13.5px;font-weight:600;border:1px solid var(--border);background:#fff;color:var(--text);}
+  .btn:hover{border-color:var(--blue-500);color:var(--navy-900);}
+  .btn.primary{background:var(--navy-900);color:#fff;border-color:var(--navy-900);}
+  .btn.primary:hover{background:var(--navy-700);}
+  .btn.primary:disabled{background:#B7C2CC;border-color:#B7C2CC;cursor:not-allowed;}
+  .btn.success{background:var(--green);color:#fff;border-color:var(--green);}
+  .btn.danger{background:#fff;color:var(--red);border-color:#F3CFCD;}
+  .btn.danger:hover{background:#FBEAE9;}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--blue-500);}
+  .btn-row{display:flex;gap:10px;margin-top:18px;}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .alert{padding:12px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;}
+  .alert.info{background:var(--blue-100);color:var(--navy-900);}
+  .alert.warn{background:#FBF1E0;color:#7A5A08;}
+  .alert.error{background:#FBEAE9;color:var(--red);}
+  .alert.success{background:#E6F4ED;color:var(--green);}
+  .alert b{display:block;margin-bottom:2px;}
+
+  .divider{height:1px;background:var(--border);margin:18px 0;}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;font-size:13.5px;}
+  .kv dt{color:var(--text-dim);}
+  .kv dd{margin:0;font-weight:500;}
+
+  .radio-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .radio-card{border:1.5px solid var(--border);border-radius:9px;padding:14px;cursor:pointer;font-size:13.5px;}
+  .radio-card input{margin-right:8px;}
+  .radio-card.checked{border-color:var(--navy-900);background:var(--blue-100);}
+
+  .comprobante{border:1.5px dashed var(--blue-500);border-radius:10px;padding:20px;background:#FAFCFE;}
+  .comprobante .num{font-family:var(--font-mono);font-size:20px;font-weight:600;color:var(--navy-900);}
+
+  .toast-wrap{position:fixed;top:74px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:999;}
+  .toast{background:var(--navy-900);color:#fff;padding:11px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,.2);animation:slidein .25s ease;}
+  .toast.err{background:var(--red);}
+  .toast.ok{background:var(--green);}
+  @keyframes slidein{from{transform:translateX(30px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+  .hidden{display:none !important;}
+  .muted{color:var(--text-dim);}
+  .small{font-size:12px;}
+  .mono{font-family:var(--font-mono);}
+  .empty{text-align:center;padding:40px 20px;color:var(--text-dim);font-size:13.5px;}
+
+  /* ---------- Ayuda contextual ---------- */
+  .help-fab{
+    position:fixed;bottom:24px;right:24px;width:46px;height:46px;border-radius:50%;
+    background:var(--navy-900);color:var(--amber);border:none;font-family:var(--font-display);
+    font-weight:700;font-size:19px;box-shadow:0 10px 24px rgba(11,46,79,.35);z-index:500;
+  }
+  .help-fab:hover{background:var(--navy-700);}
+  .modal-overlay{position:fixed;inset:0;background:rgba(11,46,79,.45);display:none;align-items:center;justify-content:center;z-index:600;}
+  .modal-overlay.active{display:flex;}
+  .modal-box{width:420px;max-width:90vw;background:#fff;border-radius:var(--radius);box-shadow:0 24px 60px rgba(0,0,0,.25);overflow:hidden;}
+  .modal-head{background:var(--navy-900);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+  .modal-head h3{margin:0;font-family:var(--font-display);font-size:16px;}
+  .modal-head button{background:none;border:none;color:#fff;font-size:18px;opacity:.8;}
+  .modal-head button:hover{opacity:1;}
+  .modal-body{padding:20px;font-size:13.5px;line-height:1.65;color:var(--text);}
+  .modal-body ul{margin:8px 0 0;padding-left:18px;}
+
+  /* ---------- Portal público (CU-09) ---------- */
+  #view-public{min-height:100vh;display:none;align-items:center;justify-content:center;background:
+    linear-gradient(180deg,var(--navy-900) 0%,var(--navy-900) 42%,var(--bg) 42%);}
+  #view-public.active{display:flex;}
+  .portal-card{width:440px;background:#fff;border-radius:var(--radius);box-shadow:0 20px 45px rgba(11,46,79,.25);overflow:hidden;}
+  .login-link{display:block;text-align:center;margin-top:16px;font-size:12.5px;color:var(--blue-500);text-decoration:none;background:none;border:none;width:100%;padding:6px;}
+  .login-link:hover{text-decoration:underline;}
+  .status-track{display:flex;justify-content:space-between;position:relative;margin:22px 0 6px;}
+  .status-track::before{content:"";position:absolute;top:13px;left:20px;right:20px;height:2px;background:var(--border);z-index:0;}
+  .status-step{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;color:var(--text-dim);width:70px;text-align:center;}
+  .status-step .circ{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;}
+  .status-step.done .circ{background:var(--green);border-color:var(--green);color:#fff;}
+  .status-step.current .circ{background:var(--amber);border-color:var(--amber);color:#fff;}
+
+  /* ---------- Sync log (CU-08) ---------- */
+  .sync-log{font-family:var(--font-mono);font-size:12px;background:#0F1B26;color:#8FE3B0;border-radius:8px;padding:14px;max-height:220px;overflow-y:auto;line-height:1.7;}
+  .sync-log .ts{color:#6B8AA3;}
+</style>
+</head>
+<body>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="view-login" class="app active">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="mark">SMA</div>
+      <h1>Sistema de Modernización Aduanera</h1>
+      <p>Complejo Fronterizo Los Libertadores — Región de Valparaíso</p>
+    </div>
+    <div class="login-body">
+      <div class="login-error" id="loginError"></div>
+      <div class="field">
+        <label>RUT</label>
+        <input id="loginRut" type="text" placeholder="12.345.678-9" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input id="loginPass" type="password" placeholder="••••••••" autocomplete="off">
+      </div>
+      <button class="btn-primary" id="btnLogin" onclick="doLogin()">Ingresar al sistema</button>
+      <div class="login-hint">
+        Cuentas de prueba (CU-06 · Autenticar Usuario)<br>
+        <b>12.345.678-9</b> / aduana123 — Funcionario Aduana<br>
+        <b>11.111.111-1</b> / sag123 — Funcionario SAG<br>
+        <b>22.222.222-2</b> / admin123 — Administrador<br>
+        <span class="muted">3 intentos fallidos bloquean la cuenta (RNF Seguridad).</span>
+      </div>
+      <button class="login-link" onclick="openPublicPortal()">¿Eres pasajero? Consulta el estado de tu trámite →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PORTAL PÚBLICO (CU-09) ===================== -->
+<div id="view-public" class="app">
+  <div class="portal-card">
+    <div class="login-head">
+      <div class="mark">SMA</div>
+      <h1>Consultar Estado de Trámite</h1>
+      <p>Portal público para Pasajero / Turista — sin necesidad de cuenta</p>
+    </div>
+    <div class="login-body" id="publicBody">
+      <div class="field">
+        <label>N° de documento (cédula o pasaporte)</label>
+        <input id="publicDoc" type="text" placeholder="Ej: 12.345.678-9">
+      </div>
+      <button class="btn-primary" onclick="consultarEstadoPublico()">Consultar estado →</button>
+      <div id="publicResult"></div>
+      <button class="login-link" onclick="closePublicPortal()">← Volver al inicio de sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL DE AYUDA CONTEXTUAL ===================== -->
+<div class="modal-overlay" id="helpOverlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="helpTitle">Ayuda</h3>
+      <button onclick="closeHelp()">✕</button>
+    </div>
+    <div class="modal-body" id="helpBody"></div>
+  </div>
+</div>
+<button class="help-fab hidden" id="helpFab" onclick="openHelp()">?</button>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="view-app" class="app">
+  <div class="topbar">
+    <div class="brand"><span class="mark">SMA</span> Sistema de Modernización Aduanera</div>
+    <div class="userbox">
+      <span id="topUserName"></span>
+      <span class="role-pill" id="topUserRole"></span>
+      <button class="logout" onclick="doLogout()">Cerrar sesión</button>
+    </div>
+  </div>
+  <div class="shell">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main" id="main"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   SMA — Sistema de Modernización Aduanera
+   Prototipo funcional de alta fidelidad — Caso: Proceso de Aduana
+   Basado en DAS SMA v1.0 (CU-01, CU-02, CU-03, CU-05, CU-06, CU-07)
+   ========================================================= */
+
+/* ---------- "Base de datos" en memoria + localStorage ---------- */
+const DB_KEY = 'sma_db_v1';
+
+function seedDB(){
+  return {
+    usuarios:[
+      {rut:'12.345.678-9', nombre:'Pedro Ramírez', rol:'FUNCIONARIO_ADUANA', pass:'aduana123', intentos:0, bloqueado:false},
+      {rut:'11.111.111-1', nombre:'Marcela Toro',  rol:'FUNCIONARIO_SAG',    pass:'sag123',    intentos:0, bloqueado:false},
+      {rut:'22.222.222-2', nombre:'Ignacio Vidal', rol:'ADMINISTRADOR',      pass:'admin123',  intentos:0, bloqueado:false},
+      {rut:'33.333.333-3', nombre:'Bernardita Paz',rol:'FUNCIONARIO_PDI',    pass:'pdi123',    intentos:0, bloqueado:false},
+    ],
+    pasajeros:[
+      {doc:'12.345.678-9', nombre:'Javier Contreras', nacionalidad:'Chilena', nacimiento:'1990-04-12', menor:false, alertaPDI:false},
+      {doc:'19.876.543-2', nombre:'Antonia Reyes',    nacionalidad:'Chilena', nacimiento:'2014-08-03', menor:true,  alertaPDI:false, autorizacionNotarial:true},
+      {doc:'20.111.222-K', nombre:'Bastián Muñoz',    nacimiento:'2016-01-20', nacionalidad:'Chilena', menor:true,  alertaPDI:false, autorizacionNotarial:false},
+      {doc:'AR-7788990',   nombre:'Carlos Gómez',     nacionalidad:'Argentina', nacimiento:'1985-11-02', menor:false, alertaPDI:true},
+      {doc:'AR-1122334',   nombre:'Lucía Fernández',  nacionalidad:'Argentina', nacimiento:'1998-06-15', menor:false, alertaPDI:false},
+    ],
+    registros:[],   // {id, fechaHora, doc, nombre, tipoMovimiento, funcionario, estado, observaciones}
+    declaracionesSAG:[], // {id, doc, alimentos, mascotas, descripcion, aprobada, funcionario, fecha}
+    informes:[],
+    vehiculos:[],   // {id, patente, marca, modelo, anio, paisOrigen, tipoMovimiento, docConductor, funcionario, fecha}
+    syncLog:[
+      {fecha:new Date(Date.now()-1000*60*32).toISOString(), evento:'Sincronización automática con Aduana Argentina', registros:14, estado:'OK'},
+      {fecha:new Date(Date.now()-1000*60*62).toISOString(), evento:'Sincronización automática con Aduana Argentina', registros:9,  estado:'OK'},
+    ],
+    pasoFronterizo:{ nombre:'Los Libertadores', capacidadMaxima: 60, ocupacionActual: 42 },
+    seq:1000
+  };
+}
+
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(!raw) throw new Error('empty');
+    return JSON.parse(raw);
+  }catch(e){
+    const fresh = seedDB();
+    localStorage.setItem(DB_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+function resetDB(){ localStorage.removeItem(DB_KEY); DB = loadDB(); toast('Datos de demostración restaurados','ok'); render(); }
+
+let DB = loadDB();
+let SESSION = null; // {rut, nombre, rol}
+let ROUTE = 'dashboard';
+let WIZ = null; // wizard state for CU-01
+
+/* ---------- Helpers ---------- */
+function nextId(prefix){ DB.seq += 1; saveDB(); return prefix + '-' + DB.seq; }
+function fmtDate(d){ const dt = new Date(d); return dt.toLocaleString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function roleLabel(r){ return {FUNCIONARIO_ADUANA:'Funcionario Aduana',FUNCIONARIO_SAG:'Funcionario SAG',FUNCIONARIO_PDI:'Funcionario PDI',ADMINISTRADOR:'Administrador'}[r]||r; }
+function toast(msg, type){
+  const el = document.createElement('div');
+  el.className = 'toast' + (type==='err'?' err':type==='ok'?' ok':'');
+  el.textContent = msg;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>el.remove(), 3600);
+}
+function escapeHtml(s){ return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ---------- CU-06: Autenticación de Usuario ---------- */
+function doLogin(){
+  const rutInput = document.getElementById('loginRut').value.trim();
+  const passInput = document.getElementById('loginPass').value;
+  const errBox = document.getElementById('loginError');
+  errBox.style.display='none';
+
+  const user = DB.usuarios.find(u=>u.rut === rutInput);
+  if(!user){
+    errBox.textContent = 'RUT o contraseña incorrectos.';
+    errBox.style.display='block';
+    return;
+  }
+  if(user.bloqueado){
+    errBox.textContent = 'Esta cuenta está bloqueada por 3 intentos fallidos. Contacte al Administrador.';
+    errBox.style.display='block';
+    return;
+  }
+  if(user.pass !== passInput){
+    user.intentos += 1;
+    if(user.intentos >= 3){
+      user.bloqueado = true;
+      errBox.textContent = 'Cuenta bloqueada tras 3 intentos fallidos. Contacte al Administrador.';
+    } else {
+      errBox.textContent = `RUT o contraseña incorrectos. Intento ${user.intentos} de 3.`;
+    }
+    errBox.style.display='block';
+    saveDB();
+    return;
+  }
+  user.intentos = 0;
+  saveDB();
+  SESSION = {rut:user.rut, nombre:user.nombre, rol:user.rol};
+  document.getElementById('loginRut').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('view-login').classList.remove('active');
+  document.getElementById('view-app').classList.add('active');
+  document.getElementById('topUserName').textContent = user.nombre;
+  document.getElementById('topUserRole').textContent = roleLabel(user.rol);
+  ROUTE = 'dashboard';
+  toast(`Bienvenido, ${user.nombre.split(' ')[0]}`, 'ok');
+  document.getElementById('helpFab').classList.remove('hidden');
+  render();
+}
+function doLogout(){
+  SESSION = null;
+  document.getElementById('view-app').classList.remove('active');
+  document.getElementById('view-login').classList.add('active');
+  document.getElementById('helpFab').classList.add('hidden');
+}
+
+/* ---------- Navigation config per role ---------- */
+const NAV = {
+  FUNCIONARIO_ADUANA:[
+    {id:'dashboard', label:'Panel principal', icon:'•'},
+    {id:'cu01', label:'Registrar ingreso (CU-01)', icon:'→'},
+    {id:'cu02', label:'Registrar salida (CU-02)', icon:'←'},
+    {id:'cu04', label:'Vehículos (CU-04)', icon:'▭'},
+    {id:'historial', label:'Historial de registros', icon:'≡'},
+  ],
+  FUNCIONARIO_SAG:[
+    {id:'dashboard', label:'Panel principal', icon:'•'},
+    {id:'sag', label:'Declaraciones SAG (CU-05)', icon:'⚑'},
+  ],
+  FUNCIONARIO_PDI:[
+    {id:'dashboard', label:'Panel principal', icon:'•'},
+    {id:'alertas', label:'Alertas de seguridad', icon:'!'},
+  ],
+  ADMINISTRADOR:[
+    {id:'dashboard', label:'Panel principal', icon:'•'},
+    {id:'informes', label:'Generar informe (CU-07)', icon:'▤'},
+    {id:'cu08', label:'Integración Aduana AR (CU-08)', icon:'⇄'},
+    {id:'usuarios', label:'Gestión de usuarios', icon:'☺'},
+    {id:'historial', label:'Historial de registros', icon:'≡'},
+  ],
+};
+
+function go(route){ ROUTE = route; WIZ = null; render(); }
+
+/* ---------- Render root ---------- */
+function render(){
+  if(!SESSION) return;
+  renderSidebar();
+  renderMain();
+}
+
+function renderSidebar(){
+  const items = NAV[SESSION.rol] || [];
+  document.getElementById('sidebar').innerHTML =
+    `<div class="nav-sect">Menú</div>` +
+    items.map(it => `<button class="nav-item ${ROUTE===it.id?'active':''}" onclick="go('${it.id}')"><span class="mono">${it.icon}</span> ${it.label}</button>`).join('');
+}
+
+function renderMain(){
+  const el = document.getElementById('main');
+  if(ROUTE === 'dashboard') return el.innerHTML = viewDashboard();
+  if(ROUTE === 'cu01') return renderCU01();
+  if(ROUTE === 'cu02') return el.innerHTML = viewCU02();
+  if(ROUTE === 'cu04') return el.innerHTML = viewCU04();
+  if(ROUTE === 'cu08') return el.innerHTML = viewCU08();
+  if(ROUTE === 'sag') return el.innerHTML = viewSagList();
+  if(ROUTE === 'alertas') return el.innerHTML = viewAlertas();
+  if(ROUTE === 'informes') return renderInformes();
+  if(ROUTE === 'usuarios') return el.innerHTML = viewUsuarios();
+  if(ROUTE === 'historial') return el.innerHTML = viewHistorial();
+  el.innerHTML = '<div class="empty">Vista no encontrada.</div>';
+}
+
+/* ---------- Gauge (signature element) ---------- */
+function gaugeHTML(){
+  const p = DB.pasoFronterizo;
+  const pct = Math.min(100, Math.round((p.ocupacionActual / p.capacidadMaxima)*100));
+  const waitMin = Math.round((pct/100) * 145) + 8; // simulated correlation ocupación -> espera
+  let statusClass='ok', statusText='Flujo normal';
+  if(pct>=85){statusClass='crit'; statusText='Congestión alta';}
+  else if(pct>=60){statusClass='warn'; statusText='Flujo elevado';}
+  const hoy = DB.registros.filter(r=>{
+    const d = new Date(r.fechaHora); const n = new Date();
+    return d.toDateString()===n.toDateString();
+  });
+  return `
+  <div class="gauge-strip">
+    <div class="gauge-col">
+      <div class="glabel">Ocupación · Paso ${p.nombre}</div>
+      <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:${pct}%"></div></div>
+      <span class="gauge-status ${statusClass}"><span class="dot"></span>${statusText} · ${pct}% capacidad</span>
+    </div>
+    <div class="gauge-col">
+      <div class="glabel">Tiempo de espera estimado</div>
+      <div class="gauge-num">${waitMin}<small>min</small></div>
+      <div class="small muted">Meta QS-01: respuesta ≤ 3s por consulta</div>
+    </div>
+    <div class="gauge-col">
+      <div class="glabel">Movimientos registrados hoy</div>
+      <div class="gauge-num">${hoy.length}<small>trámites</small></div>
+      <div class="small muted">${DB.declaracionesSAG.length} declaraciones SAG totales</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Dashboard ---------- */
+function viewDashboard(){
+  const cardsByRole = {
+    FUNCIONARIO_ADUANA:[
+      {r:'cu01', ic:'CU-01', t:'Registrar ingreso de pasajero', d:'Autentica documento, valida menores de edad y deriva a SAG si corresponde.'},
+      {r:'cu02', ic:'CU-02', t:'Registrar salida de pasajero', d:'Registra la salida del territorio nacional hacia Argentina.'},
+      {r:'historial', ic:'≡', t:'Historial de registros', d:'Consulta todos los movimientos registrados en el paso fronterizo.'},
+    ],
+    FUNCIONARIO_SAG:[
+      {r:'sag', ic:'CU-05', t:'Declaraciones juradas SAG', d:'Revisa y aprueba/rechaza declaraciones de alimentos y mascotas.'},
+    ],
+    FUNCIONARIO_PDI:[
+      {r:'alertas', ic:'!', t:'Alertas de seguridad', d:'Pasajeros marcados para verificación de identidad prioritaria.'},
+    ],
+    ADMINISTRADOR:[
+      {r:'informes', ic:'CU-07', t:'Generar informe estadístico', d:'Genera reportes PDF o Excel de ingresos y salidas por período.'},
+      {r:'usuarios', ic:'☺', t:'Gestión de usuarios', d:'Habilita, bloquea o desbloquea cuentas del sistema.'},
+      {r:'historial', ic:'≡', t:'Historial de registros', d:'Vista consolidada de todos los movimientos del sistema.'},
+    ],
+  };
+  const cards = cardsByRole[SESSION.rol]||[];
+  return `
+    <h1 class="page-title">Panel principal</h1>
+    <p class="page-sub">${roleLabel(SESSION.rol)} · Complejo Fronterizo Los Libertadores</p>
+    ${gaugeHTML()}
+    <div class="grid">
+      ${cards.map(c=>`
+        <button class="action-card" onclick="go('${c.r}')" style="cursor:pointer;">
+          <div class="ic">${c.ic}</div>
+          <h3>${c.t}</h3>
+          <p>${c.d}</p>
+        </button>`).join('')}
+    </div>
+    <div class="panel">
+      <h2>Últimos movimientos</h2>
+      ${renderRegistrosTable(DB.registros.slice(-5).reverse())}
+    </div>
+  `;
+}
+
+function renderRegistrosTable(list){
+  if(!list.length) return `<div class="empty">Aún no hay registros. Comience por “Registrar ingreso”.</div>`;
+  return `<table><thead><tr><th>ID</th><th>Fecha/Hora</th><th>Pasajero</th><th>Movimiento</th><th>Funcionario</th><th>Estado</th></tr></thead><tbody>
+    ${list.map(r=>`<tr>
+      <td class="mono">${r.id}</td>
+      <td>${fmtDate(r.fechaHora)}</td>
+      <td>${escapeHtml(r.nombre)} <span class="muted small">(${r.doc})</span></td>
+      <td><span class="badge ${r.tipoMovimiento==='ENTRADA'?'entrada':'salida'}">${r.tipoMovimiento}</span></td>
+      <td>${escapeHtml(r.funcionario)}</td>
+      <td>${r.estado==='RECHAZADO'?'<span class="badge rechazado">RECHAZADO</span>':'<span class="badge entrada">OK</span>'}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+/* =========================================================
+   CU-01 — Registrar Ingreso de Pasajero (wizard multi-paso)
+   Sigue exactamente el diagrama de actividad CU-01 del DAS
+   ========================================================= */
+function renderCU01(){
+  if(!WIZ || WIZ.cu !== 'cu01') WIZ = {cu:'cu01', step:1, doc:'', pax:null, menorOk:null, declaraSAG:null, sagProductos:null};
+  document.getElementById('main').innerHTML = wizCU01HTML();
+}
+
+function wizCU01HTML(){
+  const s = WIZ.step;
+  let body = '';
+
+  if(s===1){
+    body = `
+      <div class="field">
+        <label>N° de documento (cédula, pasaporte o RUT)</label>
+        <input id="wizDoc" type="text" placeholder="Ej: 19.876.543-2" value="${WIZ.doc||''}">
+      </div>
+      <div class="alert info"><span>ℹ</span><div>El sistema consultará la base de datos y verificará contra PDI (Paso 4, DAS §3.2 — máx. 3 seg.).</div></div>
+      <div class="btn-row"><button class="btn primary" onclick="cu01_buscar()">Consultar documento →</button></div>
+    `;
+  }
+  else if(s===2){
+    const p = WIZ.pax;
+    if(!p){
+      body = `<div class="alert error"><span>✕</span><div><b>Documento no encontrado en la base de datos.</b> Se notifica al funcionario para verificación manual (Excepción 1, CU-01).</div></div>
+      <div class="btn-row"><button class="btn" onclick="WIZ.step=1;render()">← Volver</button></div>`;
+    } else {
+      body = `
+      <div class="alert ${p.alertaPDI?'error':'success'}">
+        <span>${p.alertaPDI?'⚠':'✓'}</span>
+        <div>${p.alertaPDI? '<b>Alerta de seguridad PDI.</b> Se notifica al Funcionario PDI antes de continuar (Excepción 2, CU-01).' : '<b>Documento válido.</b> Datos verificados contra PDI.'}</div>
+      </div>
+      <dl class="kv">
+        <dt>Nombre</dt><dd>${escapeHtml(p.nombre)}</dd>
+        <dt>Documento</dt><dd class="mono">${p.doc}</dd>
+        <dt>Nacionalidad</dt><dd>${p.nacionalidad}</dd>
+        <dt>Fecha nacimiento</dt><dd>${p.nacimiento}</dd>
+        <dt>¿Menor de edad?</dt><dd>${p.menor?'Sí':'No'}</dd>
+      </dl>
+      <div class="btn-row">
+        <button class="btn" onclick="WIZ.step=1;render()">← Volver</button>
+        <button class="btn primary" onclick="cu01_continuar()" ${p.alertaPDI?'disabled':''}>${p.menor?'Continuar → verificar autorización':'Continuar →'}</button>
+      </div>
+      ${p.alertaPDI?'<p class="small muted">Requiere resolución de PDI para continuar (simulado en este prototipo).</p><div class="btn-row"><button class="btn danger" onclick="cu01_resolverPDI()">Resolver alerta PDI y continuar</button></div>':''}
+      `;
+    }
+  }
+  else if(s===3){ // menor de edad -> autorización notarial
+    const p = WIZ.pax;
+    body = `
+      <div class="alert warn"><span>⚑</span><div><b>Pasajero menor de edad.</b> El sistema exige verificar autorización notarial (Paso condicional, CU-01 / módulo Menores de Edad).</div></div>
+      <div class="radio-cards">
+        <label class="radio-card ${WIZ.menorOk===true?'checked':''}"><input type="radio" name="notarial" onclick="WIZ.menorOk=true;render()"> Autorización notarial <b>válida</b></label>
+        <label class="radio-card ${WIZ.menorOk===false?'checked':''}"><input type="radio" name="notarial" onclick="WIZ.menorOk=false;render()"> Autorización <b>no presentada / inválida</b></label>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="WIZ.step=2;render()">← Volver</button>
+        <button class="btn primary" onclick="cu01_afterMenor()" ${WIZ.menorOk===null?'disabled':''}>Continuar →</button>
+      </div>
+    `;
+  }
+  else if(s==='denegado'){
+    body = `<div class="alert error"><span>✕</span><div><b>Ingreso denegado.</b> No fue posible validar la autorización notarial del menor de edad. Se registra el motivo y finaliza el trámite.</div></div>
+    <div class="btn-row"><button class="btn primary" onclick="go('dashboard')">Volver al panel</button></div>`;
+  }
+  else if(s===4){ // declara alimentos/mascotas?
+    body = `
+      <div class="alert info"><span>ℹ</span><div>Según la normativa SAG/Aduanas, todo pasajero debe declarar si porta alimentos, productos de origen animal/vegetal o mascotas.</div></div>
+      <div class="radio-cards">
+        <label class="radio-card ${WIZ.declaraSAG===true?'checked':''}"><input type="radio" name="sag" onclick="WIZ.declaraSAG=true;render()"> Sí, declara alimentos o mascotas</label>
+        <label class="radio-card ${WIZ.declaraSAG===false?'checked':''}"><input type="radio" name="sag" onclick="WIZ.declaraSAG=false;render()"> No declara</label>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="WIZ.pax.menor?WIZ.step=3:WIZ.step=2;render()">← Volver</button>
+        <button class="btn primary" onclick="cu01_afterSAGQuestion()" ${WIZ.declaraSAG===null?'disabled':''}>Continuar →</button>
+      </div>
+    `;
+  }
+  else if(s===5){ // SAG declaration form
+    body = `
+      <div class="alert info"><span>ℹ</span><div>Complete el Formulario de Declaración Jurada del Servicio Agrícola y Ganadero (SAG). Un funcionario SAG revisará los productos declarados (CU-05).</div></div>
+      <div class="form-grid">
+        <label class="field"><label>¿Porta alimentos / productos vegetales o animales?</label>
+          <select id="sagAlim"><option value="si">Sí</option><option value="no">No</option></select>
+        </label>
+        <label class="field"><label>¿Porta mascotas?</label>
+          <select id="sagMasc"><option value="no">No</option><option value="si">Sí</option></select>
+        </label>
+      </div>
+      <div class="field"><label>Descripción de productos / mascota</label>
+        <input id="sagDesc" placeholder="Ej: 2 kg de queso, 1 perro raza Beagle">
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="WIZ.step=4;render()">← Volver</button>
+        <button class="btn primary" onclick="cu01_enviarSAG()">Enviar declaración a Funcionario SAG →</button>
+      </div>
+    `;
+  }
+  else if(s===6){ // SAG result
+    const d = WIZ.sagResult;
+    body = `
+      <div class="alert ${d.aprobada?'success':'error'}"><span>${d.aprobada?'✓':'✕'}</span>
+        <div><b>${d.aprobada?'Declaración SAG aprobada.':'Productos confiscados.'}</b> ${d.aprobada?'No se detectaron productos prohibidos.':'Se registró la incidencia y se confiscaron los productos declarados.'}</div>
+      </div>
+      <div class="btn-row"><button class="btn primary" onclick="cu01_finalizar()">Continuar al registro de ingreso →</button></div>
+    `;
+  }
+  else if(s===7){ // final registration + comprobante
+    const r = WIZ.registro;
+    body = `
+      <div class="comprobante">
+        <p class="small muted" style="margin:0 0 6px;">COMPROBANTE DE INGRESO</p>
+        <div class="num">${r.id}</div>
+        <div class="divider"></div>
+        <dl class="kv">
+          <dt>Pasajero</dt><dd>${escapeHtml(r.nombre)} (${r.doc})</dd>
+          <dt>Movimiento</dt><dd>ENTRADA</dd>
+          <dt>Fecha / Hora</dt><dd>${fmtDate(r.fechaHora)}</dd>
+          <dt>Funcionario</dt><dd>${escapeHtml(r.funcionario)}</dd>
+          <dt>Paso fronterizo</dt><dd>${DB.pasoFronterizo.nombre}</dd>
+        </dl>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="window.print()">Imprimir comprobante</button>
+        <button class="btn primary" onclick="go('dashboard')">Habilitar paso del pasajero · Finalizar</button>
+      </div>
+    `;
+  }
+
+  const stepLabels = {1:'1 · Documento',2:'2 · Verificación',3:'3 · Menor de edad',4:'4 · Declaración SAG',5:'5 · Formulario SAG',6:'6 · Resultado SAG',7:'7 · Comprobante','denegado':'Ingreso denegado'};
+  return `
+    <h1 class="page-title">CU-01 · Registrar Ingreso de Pasajero</h1>
+    <p class="page-sub">Funcionario Aduana → Sistema SMA → (Funcionario SAG / PDI si corresponde)</p>
+    <div class="panel">
+      <h2><span class="step-badge">${stepLabels[s]}</span></h2>
+      ${body}
+    </div>
+  `;
+}
+
+function cu01_buscar(){
+  const doc = document.getElementById('wizDoc').value.trim();
+  WIZ.doc = doc;
+  const pax = DB.pasajeros.find(p=>p.doc.toLowerCase()===doc.toLowerCase());
+  WIZ.pax = pax || null;
+  WIZ.step = 2;
+  render();
+}
+function cu01_resolverPDI(){
+  WIZ.pax.alertaPDI = false;
+  toast('Alerta PDI resuelta por Funcionario PDI (simulado)','ok');
+  render();
+}
+function cu01_continuar(){
+  WIZ.step = WIZ.pax.menor ? 3 : 4;
+  render();
+}
+function cu01_afterMenor(){
+  if(WIZ.menorOk === true){ WIZ.step = 4; }
+  else { WIZ.step = 'denegado'; }
+  render();
+}
+function cu01_afterSAGQuestion(){
+  WIZ.step = WIZ.declaraSAG ? 5 : 7;
+  if(!WIZ.declaraSAG) cu01_registrar();
+  else render();
+}
+function cu01_enviarSAG(){
+  const alim = document.getElementById('sagAlim').value === 'si';
+  const masc = document.getElementById('sagMasc').value === 'si';
+  const desc = document.getElementById('sagDesc').value.trim();
+  // Simula revisión de Funcionario SAG: rechaza si contiene palabras de productos comúnmente prohibidos
+  const prohibidos = ['carne','fruta','lácteo','leche','queso','embutido'];
+  const aprobada = !prohibidos.some(pr => desc.toLowerCase().includes(pr)) || (!alim);
+  const decl = {
+    id: nextId('SAG'),
+    doc: WIZ.pax.doc, alimentos:alim, mascotas:masc, descripcion:desc,
+    aprobada, funcionario:'Funcionario SAG de turno', fecha:new Date().toISOString()
+  };
+  DB.declaracionesSAG.push(decl); saveDB();
+  WIZ.sagResult = decl;
+  WIZ.step = 6;
+  render();
+}
+function cu01_finalizar(){
+  cu01_registrar();
+}
+function cu01_registrar(){
+  const p = WIZ.pax;
+  const reg = {
+    id: nextId('REG'),
+    fechaHora: new Date().toISOString(),
+    doc: p.doc, nombre: p.nombre,
+    tipoMovimiento:'ENTRADA',
+    funcionario: SESSION.nombre,
+    estado:'OK',
+    observaciones: WIZ.declaraSAG ? 'Con declaración SAG' : 'Sin declaración SAG'
+  };
+  DB.registros.push(reg);
+  DB.pasoFronterizo.ocupacionActual = Math.min(DB.pasoFronterizo.capacidadMaxima, DB.pasoFronterizo.ocupacionActual + 1);
+  saveDB();
+  WIZ.registro = reg;
+  WIZ.step = 7;
+  render();
+  toast('Ingreso registrado correctamente','ok');
+}
+
+/* ---------- CU-02: Registrar salida ---------- */
+function viewCU02(){
+  return `
+    <h1 class="page-title">CU-02 · Registrar Salida de Pasajero</h1>
+    <p class="page-sub">Funcionario Aduana → Sistema SMA</p>
+    <div class="panel">
+      <div class="field"><label>N° de documento del pasajero</label><input id="salidaDoc" placeholder="Ej: 12.345.678-9"></div>
+      <div class="btn-row"><button class="btn primary" onclick="registrarSalida()">Registrar salida →</button></div>
+    </div>
+  `;
+}
+function registrarSalida(){
+  const doc = document.getElementById('salidaDoc').value.trim();
+  const p = DB.pasajeros.find(p=>p.doc.toLowerCase()===doc.toLowerCase());
+  if(!p){ toast('Documento no encontrado en la base de datos','err'); return; }
+  const reg = {
+    id: nextId('REG'), fechaHora:new Date().toISOString(), doc:p.doc, nombre:p.nombre,
+    tipoMovimiento:'SALIDA', funcionario:SESSION.nombre, estado:'OK', observaciones:'Salida hacia Argentina'
+  };
+  DB.registros.push(reg);
+  DB.pasoFronterizo.ocupacionActual = Math.max(0, DB.pasoFronterizo.ocupacionActual - 1);
+  saveDB();
+  toast(`Salida registrada: ${p.nombre}`,'ok');
+  go('dashboard');
+}
+
+/* ---------- CU-05: listado de declaraciones SAG ---------- */
+function viewSagList(){
+  const list = DB.declaracionesSAG.slice().reverse();
+  return `
+    <h1 class="page-title">CU-05 · Declaraciones Juradas SAG</h1>
+    <p class="page-sub">Revisión de productos declarados por pasajeros en el ingreso</p>
+    <div class="panel">
+      ${!list.length ? `<div class="empty">No hay declaraciones registradas todavía. Se generan automáticamente desde CU-01.</div>` :
+      `<table><thead><tr><th>ID</th><th>Documento</th><th>Alimentos</th><th>Mascotas</th><th>Descripción</th><th>Resultado</th></tr></thead><tbody>
+        ${list.map(d=>`<tr>
+          <td class="mono">${d.id}</td><td class="mono">${d.doc}</td>
+          <td>${d.alimentos?'Sí':'No'}</td><td>${d.mascotas?'Sí':'No'}</td>
+          <td>${escapeHtml(d.descripcion)||'—'}</td>
+          <td>${d.aprobada?'<span class="badge entrada">Aprobada</span>':'<span class="badge rechazado">Confiscado</span>'}</td>
+        </tr>`).join('')}
+      </tbody></table>`}
+    </div>
+  `;
+}
+
+/* ---------- Alertas PDI ---------- */
+function viewAlertas(){
+  const list = DB.pasajeros.filter(p=>p.alertaPDI);
+  return `
+    <h1 class="page-title">Alertas de Seguridad</h1>
+    <p class="page-sub">Pasajeros marcados por el sistema para verificación PDI (CU-01, Excepción 2)</p>
+    <div class="panel">
+      ${!list.length ? `<div class="empty">No hay alertas activas.</div>` :
+      list.map(p=>`<div class="alert warn"><span>⚠</span><div><b>${escapeHtml(p.nombre)}</b> — Documento ${p.doc} (${p.nacionalidad})</div></div>`).join('')}
+    </div>
+  `;
+}
+
+/* ---------- Historial ---------- */
+function viewHistorial(){
+  return `
+    <h1 class="page-title">Historial de Registros</h1>
+    <p class="page-sub">Todos los movimientos de ingreso y salida del paso fronterizo</p>
+    <div class="panel">${renderRegistrosTable(DB.registros.slice().reverse())}</div>
+  `;
+}
+
+/* =========================================================
+   CU-07 — Generar Informe Estadístico (Administrador)
+   ========================================================= */
+function renderInformes(){
+  if(!WIZ || WIZ.cu !== 'cu07') WIZ = {cu:'cu07', step:1};
+  document.getElementById('main').innerHTML = wizCU07HTML();
+}
+function wizCU07HTML(){
+  let body='';
+  if(WIZ.step===1){
+    body = `
+      <div class="form-grid">
+        <div class="field"><label>Tipo de informe</label>
+          <select id="infTipo"><option value="consolidado">Consolidado (ingresos + salidas)</option><option value="ingresos">Solo ingresos</option><option value="salidas">Solo salidas</option><option value="sag">Declaraciones SAG</option></select>
+        </div>
+        <div class="field"><label>Formato</label>
+          <select id="infFormato"><option value="pdf">PDF</option><option value="excel">Excel (.xlsx)</option></select>
+        </div>
+        <div class="field"><label>Período — Inicio</label><input type="date" id="infInicio"></div>
+        <div class="field"><label>Período — Fin</label><input type="date" id="infFin"></div>
+      </div>
+      <div id="infError"></div>
+      <div class="btn-row"><button class="btn primary" onclick="cu07_validar()">Confirmar generación →</button></div>
+    `;
+  } else if(WIZ.step===2){
+    const r = WIZ.resumen;
+    body = `
+      <div class="alert success"><span>✓</span><div><b>Parámetros válidos.</b> ${r.total} registros encontrados en el período seleccionado.</div></div>
+      <dl class="kv">
+        <dt>Tipo</dt><dd>${WIZ.tipo}</dd>
+        <dt>Formato</dt><dd>${WIZ.formato.toUpperCase()}</dd>
+        <dt>Período</dt><dd>${WIZ.inicio} → ${WIZ.fin}</dd>
+        <dt>Entradas</dt><dd>${r.entradas}</dd>
+        <dt>Salidas</dt><dd>${r.salidas}</dd>
+        <dt>Declaraciones SAG</dt><dd>${r.sag}</dd>
+      </dl>
+      <div class="btn-row">
+        <button class="btn" onclick="WIZ.step=1;render()">← Volver a configurar parámetros</button>
+        <button class="btn primary" onclick="cu07_descargar()">Descargar informe (${WIZ.formato.toUpperCase()}) →</button>
+      </div>
+    `;
+  }
+  return `
+    <h1 class="page-title">CU-07 · Generar Informe Estadístico</h1>
+    <p class="page-sub">Administrador → Sistema SMA</p>
+    <div class="panel">${body}</div>
+  `;
+}
+function cu07_validar(){
+  const tipo = document.getElementById('infTipo').value;
+  const formato = document.getElementById('infFormato').value;
+  const inicio = document.getElementById('infInicio').value;
+  const fin = document.getElementById('infFin').value;
+  const errBox = document.getElementById('infError');
+  if(!inicio || !fin){ errBox.innerHTML = `<div class="alert error"><span>✕</span><div>Debe seleccionar fecha de inicio y fin.</div></div>`; return; }
+  if(new Date(fin) < new Date(inicio)){ errBox.innerHTML = `<div class="alert error"><span>✕</span><div>La fecha de fin no puede ser anterior a la de inicio.</div></div>`; return; }
+
+  const inRange = r => { const d = new Date(r.fechaHora).setHours(0,0,0,0); return d >= new Date(inicio).setHours(0,0,0,0) && d <= new Date(fin).setHours(0,0,0,0); };
+  const regs = DB.registros.filter(inRange);
+  const sag = DB.declaracionesSAG.length; // demo: total (no timestamp filter needed for prototype)
+  WIZ.tipo = tipo; WIZ.formato = formato; WIZ.inicio = inicio; WIZ.fin = fin;
+  WIZ.resumen = { total: regs.length, entradas: regs.filter(r=>r.tipoMovimiento==='ENTRADA').length, salidas: regs.filter(r=>r.tipoMovimiento==='SALIDA').length, sag };
+  WIZ.registrosFiltrados = regs;
+  WIZ.step = 2;
+  render();
+}
+function cu07_descargar(){
+  const r = WIZ.resumen;
+  if(WIZ.formato === 'pdf'){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(14); doc.text('SMA — Informe Estadístico', 14, 18);
+    doc.setFontSize(10);
+    doc.text(`Tipo: ${WIZ.tipo}`, 14, 28);
+    doc.text(`Período: ${WIZ.inicio} a ${WIZ.fin}`, 14, 34);
+    doc.text(`Entradas: ${r.entradas}    Salidas: ${r.salidas}    Declaraciones SAG: ${r.sag}`, 14, 40);
+    doc.text('Detalle de registros:', 14, 50);
+    let y = 58;
+    WIZ.registrosFiltrados.forEach(reg=>{
+      doc.text(`${reg.id} | ${fmtDate(reg.fechaHora)} | ${reg.nombre} | ${reg.tipoMovimiento}`, 14, y);
+      y += 6; if(y>280){doc.addPage(); y=20;}
+    });
+    doc.save(`SMA_Informe_${WIZ.inicio}_${WIZ.fin}.pdf`);
+  } else {
+    const rows = WIZ.registrosFiltrados.map(reg=>({ID:reg.id, Fecha:fmtDate(reg.fechaHora), Pasajero:reg.nombre, Documento:reg.doc, Movimiento:reg.tipoMovimiento, Funcionario:reg.funcionario}));
+    const ws = XLSX.utils.json_to_sheet(rows.length?rows:[{Info:'Sin registros en el período'}]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Informe SMA');
+    XLSX.writeFile(wb, `SMA_Informe_${WIZ.inicio}_${WIZ.fin}.xlsx`);
+  }
+  DB.informes.push({id:nextId('INF'), tipo:WIZ.tipo, formato:WIZ.formato, generadoPor:SESSION.nombre, fecha:new Date().toISOString()});
+  saveDB();
+  toast('Informe generado y descargado','ok');
+}
+
+/* =========================================================
+   CU-04 — Registrar Ingreso/Salida de Vehículo
+   ========================================================= */
+function viewCU04(){
+  const list = DB.vehiculos.slice().reverse();
+  return `
+    <h1 class="page-title">CU-04 · Registrar Ingreso / Salida de Vehículo</h1>
+    <p class="page-sub">Automatización de documentos para vehículos motorizados (Acuerdo Chileno-Argentino)</p>
+    <div class="panel">
+      <div class="alert info"><span>ℹ</span><div>Formaliza mediante el documento <b>"Salida y Admisión Temporal de Vehículos Acuerdo Chileno-Argentino"</b>. Plazo estándar: 180 días corridos (90 días para vehículos diplomáticos).</div></div>
+      <div class="form-grid">
+        <div class="field"><label>Patente</label><input id="vehPatente" placeholder="Ej: ABCD-12"></div>
+        <div class="field"><label>Marca / Modelo</label><input id="vehMarca" placeholder="Ej: Toyota Yaris"></div>
+        <div class="field"><label>Año</label><input id="vehAnio" type="number" placeholder="2020"></div>
+        <div class="field"><label>País de origen</label>
+          <select id="vehPais"><option>Chile</option><option>Argentina</option><option>Otro</option></select>
+        </div>
+        <div class="field"><label>Tipo de vehículo</label>
+          <select id="vehTipo"><option>Particular</option><option>Diplomático (C.D. / CC / O.I. / P.A.T.)</option></select>
+        </div>
+        <div class="field"><label>Movimiento</label>
+          <select id="vehMov"><option value="SALIDA">Salida hacia Argentina</option><option value="ENTRADA">Entrada desde Argentina</option></select>
+        </div>
+        <div class="field"><label>Documento del conductor</label><input id="vehDoc" placeholder="RUT o pasaporte"></div>
+      </div>
+      <div id="vehPlazo" class="small muted" style="margin-bottom:12px;">Plazo aplicable: 180 días corridos.</div>
+      <div class="btn-row"><button class="btn primary" onclick="registrarVehiculo()">Generar documento y registrar →</button></div>
+    </div>
+    <div class="panel">
+      <h2>Vehículos registrados</h2>
+      ${!list.length ? `<div class="empty">Sin registros de vehículos todavía.</div>` :
+      `<table><thead><tr><th>ID</th><th>Patente</th><th>Vehículo</th><th>País</th><th>Movimiento</th><th>Plazo</th><th>Fecha</th></tr></thead><tbody>
+        ${list.map(v=>`<tr>
+          <td class="mono">${v.id}</td><td class="mono">${v.patente}</td><td>${escapeHtml(v.marca)} (${v.anio})</td>
+          <td>${v.paisOrigen}</td><td><span class="badge ${v.tipoMovimiento==='ENTRADA'?'entrada':'salida'}">${v.tipoMovimiento}</span></td>
+          <td>${v.plazoDias} días</td><td>${fmtDate(v.fecha)}</td>
+        </tr>`).join('')}
+      </tbody></table>`}
+    </div>
+  `;
+}
+function registrarVehiculo(){
+  const patente = document.getElementById('vehPatente').value.trim();
+  const marca = document.getElementById('vehMarca').value.trim();
+  const anio = document.getElementById('vehAnio').value.trim();
+  const paisOrigen = document.getElementById('vehPais').value;
+  const tipo = document.getElementById('vehTipo').value;
+  const mov = document.getElementById('vehMov').value;
+  const docConductor = document.getElementById('vehDoc').value.trim();
+  if(!patente || !marca || !docConductor){ toast('Complete patente, marca y documento del conductor','err'); return; }
+  const plazoDias = tipo.startsWith('Diplomático') ? 90 : 180;
+  const v = {
+    id: nextId('VEH'), patente: patente.toUpperCase(), marca, anio, paisOrigen,
+    tipoVehiculo: tipo, tipoMovimiento: mov, docConductor, plazoDias,
+    funcionario: SESSION.nombre, fecha: new Date().toISOString()
+  };
+  DB.vehiculos.push(v); saveDB();
+  toast(`Documento generado: ${v.id} · Plazo ${plazoDias} días`, 'ok');
+  render();
+}
+
+/* =========================================================
+   CU-08 — Integrar Datos con Aduana Argentina
+   ========================================================= */
+function viewCU08(){
+  const log = DB.syncLog.slice().reverse();
+  return `
+    <h1 class="page-title">CU-08 · Integración con Aduana Argentina</h1>
+    <p class="page-sub">Sistema Aduana Argentina (actor externo) ↔ API Gateway del SMA — Adapter Aduana AR</p>
+    <div class="panel">
+      <div class="alert info"><span>ℹ</span><div>Meta de calidad <b>QS-05</b>: la sincronización con el sistema binacional debe ocurrir cada 5 minutos como máximo. Este módulo reemplaza el sistema integrado interrumpido en 2020 (Los Libertadores ↔ Horcones).</div></div>
+      <dl class="kv">
+        <dt>Estado del enlace</dt><dd><span class="badge entrada">Conectado</span> vía REST/JSON (Adapter Aduana AR)</dd>
+        <dt>Última sincronización</dt><dd>${log.length ? fmtDate(log[0].fecha) : 'Sin registros aún'}</dd>
+        <dt>Registros intercambiados (últ. sync)</dt><dd>${log.length ? log[0].registros : '—'}</dd>
+      </dl>
+      <div class="btn-row"><button class="btn primary" onclick="triggerSync()">Forzar sincronización ahora →</button></div>
+    </div>
+    <div class="panel">
+      <h2>Registro de sincronizaciones (log API)</h2>
+      <div class="sync-log" id="syncLogBox">
+        ${log.map(l=>`<div><span class="ts">[${fmtDate(l.fecha)}]</span> ${l.evento} — ${l.registros} registros — <b>${l.estado}</b></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+function triggerSync(){
+  const nuevos = Math.floor(Math.random()*12)+1;
+  DB.syncLog.push({fecha:new Date().toISOString(), evento:'Sincronización manual con Aduana Argentina', registros:nuevos, estado:'OK'});
+  saveDB();
+  toast(`Sincronización completa: ${nuevos} registros intercambiados`,'ok');
+  render();
+}
+
+/* =========================================================
+   CU-09 — Consultar Estado de Trámite (Portal Pasajero, sin login)
+   ========================================================= */
+function openPublicPortal(){
+  document.getElementById('view-login').classList.remove('active');
+  document.getElementById('view-public').classList.add('active');
+  document.getElementById('publicResult').innerHTML='';
+  document.getElementById('publicDoc').value='';
+}
+function closePublicPortal(){
+  document.getElementById('view-public').classList.remove('active');
+  document.getElementById('view-login').classList.add('active');
+}
+function consultarEstadoPublico(){
+  const doc = document.getElementById('publicDoc').value.trim();
+  const box = document.getElementById('publicResult');
+  if(!doc){ box.innerHTML = `<div class="alert error"><span>✕</span><div>Ingrese un número de documento.</div></div>`; return; }
+  const regs = DB.registros.filter(r=>r.doc.toLowerCase()===doc.toLowerCase());
+  const pax = DB.pasajeros.find(p=>p.doc.toLowerCase()===doc.toLowerCase());
+  if(!pax){
+    box.innerHTML = `<div class="alert error"><span>✕</span><div>No se encontraron registros para ese documento.</div></div>`;
+    return;
+  }
+  const ultimo = regs[regs.length-1];
+  const steps = ['Documento verificado','Revisión SAG/PDI','Registro completado','Paso habilitado'];
+  let currentIdx = 0;
+  if(!ultimo){ currentIdx = 0; }
+  else if(ultimo.tipoMovimiento==='ENTRADA' && ultimo.estado==='OK'){ currentIdx = 3; }
+  box.innerHTML = `
+    <div class="divider"></div>
+    <p class="small muted" style="margin:0 0 4px;">Pasajero</p>
+    <p style="margin:0 0 14px;font-weight:600;">${escapeHtml(pax.nombre)}</p>
+    <div class="status-track">
+      ${steps.map((s,i)=>`<div class="status-step ${i<currentIdx?'done':i===currentIdx?'current':''}"><div class="circ">${i<currentIdx?'✓':i+1}</div>${s}</div>`).join('')}
+    </div>
+    ${ultimo ? `<div class="alert success" style="margin-top:14px;"><span>✓</span><div>Último movimiento: <b>${ultimo.tipoMovimiento}</b> registrado el ${fmtDate(ultimo.fechaHora)}.</div></div>`
+             : `<div class="alert warn" style="margin-top:14px;"><span>⚑</span><div>Aún no tiene movimientos registrados en el paso fronterizo.</div></div>`}
+  `;
+}
+
+/* =========================================================
+   Ayuda contextual — RNF Usabilidad ("consultar las ayudas necesarias")
+   ========================================================= */
+const HELP_CONTENT = {
+  dashboard: {t:'Panel principal', b:'Aquí ves la ocupación del paso fronterizo en vivo y accedes a las funciones de tu rol. El indicador superior refleja QS-01 (tiempo de respuesta) y el problema central del caso: reducir las esperas en Los Libertadores.'},
+  cu01: {t:'Registrar Ingreso de Pasajero', b:'Sigue el flujo: 1) buscar documento, 2) verificar identidad (PDI), 3) si es menor, validar autorización notarial, 4) preguntar por declaración SAG, 5) generar comprobante. Cada paso corresponde exactamente al diagrama de actividad CU-01.'},
+  cu02: {t:'Registrar Salida', b:'Ingresa el documento del pasajero que sale hacia Argentina. El sistema descuenta la ocupación del paso fronterizo automáticamente.'},
+  cu04: {t:'Vehículos', b:'Registra la salida o entrada de un vehículo particular o diplomático. El plazo del documento se calcula automáticamente: 180 días para particulares, 90 para diplomáticos.'},
+  cu08: {t:'Integración Aduana Argentina', b:'Simula el enlace API con el sistema aduanero argentino (Adapter Aduana AR). La meta QS-05 exige sincronizar cada 5 minutos como máximo; puedes forzar una sincronización manual para pruebas.'},
+  sag: {t:'Declaraciones SAG', b:'Estas declaraciones se generan automáticamente cuando un pasajero indica en CU-01 que porta alimentos o mascotas. Aquí revisas el resultado de la evaluación (aprobado o confiscado).'},
+  alertas: {t:'Alertas de seguridad', b:'Lista de pasajeros marcados por el sistema para verificación PDI antes de continuar su trámite (Excepción 2 de CU-01).'},
+  informes: {t:'Generar Informe Estadístico', b:'Elige tipo de informe, formato (PDF o Excel) y período. El sistema valida las fechas antes de generar y permite descargar el archivo real con los datos del período.'},
+  usuarios: {t:'Gestión de Usuarios', b:'Bloquea o desbloquea cuentas. Una cuenta se bloquea automáticamente tras 3 intentos fallidos de inicio de sesión (CU-06).'},
+  historial: {t:'Historial de Registros', b:'Vista consolidada de todos los ingresos y salidas registrados en el paso fronterizo.'},
+};
+function openHelp(){
+  const h = HELP_CONTENT[ROUTE] || {t:'Ayuda', b:'Selecciona una opción del menú lateral para ver ayuda específica de esa función.'};
+  document.getElementById('helpTitle').textContent = 'Ayuda · ' + h.t;
+  document.getElementById('helpBody').innerHTML = `<p>${h.b}</p>`;
+  document.getElementById('helpOverlay').classList.add('active');
+}
+function closeHelp(){ document.getElementById('helpOverlay').classList.remove('active'); }
+
+/* ---------- Gestión de usuarios (Administrador) ---------- */
+function viewUsuarios(){
+  return `
+    <h1 class="page-title">Gestión de Usuarios</h1>
+    <p class="page-sub">Habilitar, bloquear o restablecer cuentas del sistema</p>
+    <div class="panel">
+      <table><thead><tr><th>RUT</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+        ${DB.usuarios.map((u,i)=>`<tr>
+          <td class="mono">${u.rut}</td><td>${escapeHtml(u.nombre)}</td><td>${roleLabel(u.rol)}</td>
+          <td>${u.bloqueado?'<span class="badge rechazado">Bloqueado</span>':'<span class="badge entrada">Activo</span>'}</td>
+          <td><button class="btn small" onclick="toggleUser(${i})">${u.bloqueado?'Desbloquear':'Bloquear'}</button></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Datos de demostración</h2>
+      <p class="small muted">Este prototipo usa datos de ejemplo guardados en el navegador (localStorage). Puede restaurarlos a su estado inicial en cualquier momento.</p>
+      <button class="btn danger" onclick="resetDB()">Restaurar datos de demostración</button>
+    </div>
+  `;
+}
+function toggleUser(i){
+  DB.usuarios[i].bloqueado = !DB.usuarios[i].bloqueado;
+  DB.usuarios[i].intentos = 0;
+  saveDB(); render();
+  toast(`Usuario ${DB.usuarios[i].bloqueado?'bloqueado':'desbloqueado'}`,'ok');
+}
+
+/* ---------- Enter-to-submit on login ---------- */
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && document.getElementById('view-login').classList.contains('active')) doLogin();
+});
+</script>
+</body>
+</html>
