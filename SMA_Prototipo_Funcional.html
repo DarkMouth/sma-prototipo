@@ -1041,8 +1041,7 @@ function consultarEstadoPublico(){
   const ultimo = regs[regs.length-1];
   const steps = ['Documento verificado','Revisión SAG/PDI','Registro completado','Paso habilitado'];
   let currentIdx = 0;
-  if(!ultimo){ currentIdx = 0; }
-  else if(ultimo.tipoMovimiento==='ENTRADA' && ultimo.estado==='OK'){ currentIdx = 3; }
+  if(ultimo && ultimo.estado==='OK'){ currentIdx = 4; }
   box.innerHTML = `
     <div class="divider"></div>
     <p class="small muted" style="margin:0 0 4px;">Pasajero</p>
@@ -1050,7 +1049,7 @@ function consultarEstadoPublico(){
     <div class="status-track">
       ${steps.map((s,i)=>`<div class="status-step ${i<currentIdx?'done':i===currentIdx?'current':''}"><div class="circ">${i<currentIdx?'✓':i+1}</div>${s}</div>`).join('')}
     </div>
-    ${ultimo ? `<div class="alert success" style="margin-top:14px;"><span>✓</span><div>Último movimiento: <b>${ultimo.tipoMovimiento}</b> registrado el ${fmtDate(ultimo.fechaHora)}.</div></div>`
+    ${ultimo ? `<div class="alert success" style="margin-top:14px;"><span>✓</span><div>Último movimiento: <b>${ultimo.tipoMovimiento}</b> registrado el ${fmtDate(ultimo.fechaHora)}${ultimo.tipoMovimiento==='SALIDA' ? ' — trámite de ingreso completado previamente, pasajero ya salió del país.' : '.'}</div></div>`
              : `<div class="alert warn" style="margin-top:14px;"><span>⚑</span><div>Aún no tiene movimientos registrados en el paso fronterizo.</div></div>`}
   `;
 }
